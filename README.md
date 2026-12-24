@@ -18,7 +18,7 @@ You need [Go](https://go.dev/) 1.27, Docker, [kind](https://kind.sigs.k8s.io/), 
 make test     # unit tests, without a cluster
 make simulate # writes docs/simulation.md and the chart
 make up       # kind with the autoscaler, Prometheus and a made-up load
-make e2e      # scales a real Deployment up and down, about 4 minutes
+make e2e      # scales a real Deployment up and down, about 3 minutes
 make down
 ```
 

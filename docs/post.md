@@ -112,17 +112,18 @@ The difference is a parameter called `lookback_delta`, which sets how far back P
 
 The simulation shows the reasons, but not that it works. For that, CI starts a [kind](https://kind.sigs.k8s.io/) cluster with a real Prometheus and a metric that the test can set. All times are short so that the test ends in 3 minutes: it polls every 2 seconds, the window is 20 seconds, and it may move 2 replicas per 5 seconds.
 
-This is the log after the load went from 200 to 900, and then to 300. I removed the lines without a change, except for the first one that the window held back:
+This is the log after the load went from 200 to 900, and then to 300. I shortened the lines, and left out most of those without a change:
 
 ```
-16:06:10 msg=Scaled      load=900 current=2 wanted=9 target=4 reason=rate-limited
-16:06:16 msg=Scaled      load=900 current=4 wanted=9 target=6 reason=rate-limited
-16:06:22 msg=Scaled      load=900 current=6 wanted=9 target=8 reason=rate-limited
-16:06:28 msg=Scaled      load=900 current=8 wanted=9 target=9 reason=follows-load
-16:06:32 msg="No change" load=300 current=9 wanted=3 target=9 reason=stabilizing
-16:06:52 msg=Scaled      load=300 current=9 wanted=3 target=7 reason=rate-limited
-16:06:58 msg=Scaled      load=300 current=7 wanted=3 target=5 reason=rate-limited
-16:07:04 msg=Scaled      load=300 current=5 wanted=3 target=3 reason=follows-load
+16:19:21 msg="No change" load=200 current=2 wanted=2 target=2 reason=within-tolerance
+16:19:23 msg=Scaled      load=900 current=2 wanted=9 target=4 reason=rate-limited
+16:19:29 msg=Scaled      load=900 current=4 wanted=9 target=6 reason=rate-limited
+16:19:35 msg=Scaled      load=900 current=6 wanted=9 target=8 reason=rate-limited
+16:19:41 msg=Scaled      load=900 current=8 wanted=9 target=9 reason=follows-load
+16:19:43 msg="No change" load=300 current=9 wanted=3 target=9 reason=stabilizing
+16:20:01 msg=Scaled      load=300 current=9 wanted=3 target=7 reason=rate-limited
+16:20:07 msg=Scaled      load=300 current=7 wanted=3 target=5 reason=rate-limited
+16:20:13 msg=Scaled      load=300 current=5 wanted=3 target=3 reason=follows-load
 ```
 
 Up at once, a wait of 20 seconds, and then down in steps. After that the test stops Prometheus for 40 seconds, and the count stays where it is.

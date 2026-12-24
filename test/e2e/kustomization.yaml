@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: demo
+resources:
+  - ../../deploy
+  - demo.yaml
+patches:
+  # Short times, so that the test takes minutes and not an hour.
+  - target: {kind: Deployment, name: metrics-autoscaler}
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - -namespace=$(NAMESPACE)
+          - -deployment=web
+          - -prometheus-url=http://prometheus:9090
+          - -query=sum(demo_load)
+          - -max-age=10s
+          - -target-per-replica=100
+          - -min=2
+          - -max=10
+          - -interval=2s
+          - -timeout=1s
+          - -scale-down-window=20s
+          - -up-replicas=2
+          - -up-percent=0
+          - -up-period=5s
+          - -down-replicas=2
+          - -down-percent=0
+          - -down-period=5s
+          - -dry-run

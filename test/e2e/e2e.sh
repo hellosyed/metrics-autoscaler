@@ -74,11 +74,15 @@ load load=900
 would_scale() { autoscaler_log | grep "Would scale" | grep -q "current=2 wanted=9 target=4"; }
 wait_for 30 "it would scale from 2 to 4 on the way to 9" would_scale
 stays_at 2 5
+load load=200
+wait_for 30 "the load is back to normal" last_reason_is within-tolerance
 
 say "The load goes up: it follows at once, 2 replicas at a time"
 k patch deployment metrics-autoscaler --type json \
   -p '[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "-dry-run=false"}]' >/dev/null
 k rollout status deployment/metrics-autoscaler --timeout 60s >/dev/null
+wait_for 30 "2 replicas are right for a load of 200" last_reason_is within-tolerance
+load load=900
 wait_for 60 "9 replicas" replicas_are 9
 steps_are 1 "2>4 4>6 6>8 8>9"
 k rollout status deployment/web --timeout 60s >/dev/null

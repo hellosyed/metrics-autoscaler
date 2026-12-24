@@ -43,7 +43,7 @@ The load must be a **total**, such as `sum(rate(http_requests_total{app="web"}[1
 ### When it doesn't know the load
 
 - **Old data counts as no data.** Prometheus answers an instant query with samples that are up to 5 minutes old, and doesn't say so. The autoscaler sends `-max-age` along as `lookback_delta`, so Prometheus leaves out anything older.
-- **No data never removes replicas**, neither during the gap nor right after it. When the metric is back, the scale-down window starts again. The same goes for a restart.
+- **No data never removes replicas**, neither during the gap nor right after it. The one exception is a count above `-max`, which always goes down to it. When the metric is back, the scale-down window starts again. The same goes for a restart.
 - **Partial data is refused.** If Prometheus returns a warning, or more than one series, the load counts as unknown.
 
 Don't add `or vector(0)` to the query. It turns "no data" into "no load", and that scales down to the minimum.
@@ -106,7 +106,7 @@ Alert on `rate(autoscaler_decisions_total{reason="no-metric"}[5m]) > 0`. An auto
 | Metrics | One Prometheus query | CPU, memory, and several others at once | Dozens of sources, several at once |
 | Scales | Deployments | Anything with a scale subresource | The same, and jobs |
 | Scale to zero | No | Only as an opt-in for some metrics | Yes |
-| Knows which pods are ready | No | Yes | Yes, through the HPA |
+| Looks at which pods are ready | No | For CPU, memory and metrics per pod. Not for an external total with a target per pod, which works like this program | The same, because it feeds the HPA an external metric |
 | Leader election | No | Yes | Yes |
 | Tolerance, scale-down window, rate limits | Yes | Yes, with more options | Yes, through the HPA |
 | Empty Prometheus result | Holds | An error, so it holds | Counts as 0, unless you set `ignoreNullValues: "false"` |
@@ -126,7 +126,7 @@ The order of the rules, the tolerance, the window and the rate limits follow the
 ## What is tested
 
 - Table tests and random runs for the decision, tests against fake servers for the clients.
-- The simulation runs on every push, and must give the numbers in the docs. Another test runs it with 50 other loads.
+- The simulation runs on every push, and must give the numbers in the docs. Another test runs it with 50 loads.
 - CI starts kind and a real Prometheus, and scales a Deployment from 2 to 9 replicas and back in rate-limited steps. It checks the scale-down window, a stale metric, a Prometheus that is down, the dry run and the RBAC rules.
 
 It has never run in production.

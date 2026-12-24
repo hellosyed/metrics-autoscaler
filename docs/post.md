@@ -4,7 +4,7 @@
 
 An autoscaler looks like one line of arithmetic. Measure the load, divide it by what one replica can handle, and set the replica count. I wrote [a small one in Go](https://github.com/hellosyed/metrics-autoscaler) to see what happens if you stop there, and what each of the usual extra rules is worth.
 
-The short answer: on the same load, the one-line version changed the replica count 80 times in 45 minutes. With two more rules it was 11.
+The short answer: on the same load, the one-line version changed the replica count 80 times in 45 minutes. Measuring the total load and adding two rules brought that down to 11.
 
 ![Replicas over 45 simulated minutes for three autoscalers. The naive one jumps to 36 replicas when the load rises and changes the count 80 times. With a tolerance there are 19 changes, and with a scale-down window as well there are 11.](flapping.svg)
 
@@ -44,7 +44,7 @@ At 10:30 this gives 15, and at 10:45 it gives 15 again. The overshoot is gone. P
 
 The Kubernetes HorizontalPodAutoscaler (HPA) supports averages per pod too, and avoids this trap in another way: it multiplies by the number of pods that are ready, not by the number that was asked for, and it is careful with pods that have just started.
 
-But there are still 51 changes. The feedback is gone, and the noise is not. At 600 requests per second, a drift of 12% is enough to move the answer between 6 and 7 replicas, again and again.
+But there are still 51 changes. The feedback is gone, and the noise is not. At 600 requests per second, a drift of 12% is enough to move the answer up and down by a replica, again and again.
 
 ## Ignore small differences
 
@@ -129,7 +129,7 @@ Up at once, a wait of 20 seconds, and then down in steps. After that the test st
 
 ## Don't use mine
 
-This is a program for reading. For real work, use the HPA with a metrics adapter, or KEDA, which creates an HPA for you. They know which pods are ready, combine several metrics, and have been running in many clusters for years. All the rules above are in the HPA too, and its settings make more sense once you have seen what they prevent:
+This is a program for reading. For real work, use the HPA with a metrics adapter, or KEDA, which creates an HPA for you. They combine several metrics, can look at which pods are ready, and have been running in many clusters for years. All the rules above are in the HPA too, and its settings make more sense once you have seen what they prevent:
 
 - `stabilizationWindowSeconds` under `behavior.scaleDown` is the scale-down window. The default is 300 seconds.
 - `policies` under `behavior` are the rate limits.

@@ -126,7 +126,7 @@ This is the log after the load went from 200 to 900, and then to 300. I shortene
 16:20:13 msg=Scaled      load=300 current=5 wanted=3 target=3 reason=follows-load
 ```
 
-Up at once, a wait of 20 seconds, and then down in steps. After that the test stops Prometheus for 40 seconds, and the count stays where it is.
+It goes up at once. The first step down comes 20 seconds after the last poll that saw the high load, and the rest follow in steps. After that the test stops Prometheus for 40 seconds, and the count stays where it is.
 
 ## Don't use mine
 

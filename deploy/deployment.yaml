@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metrics-autoscaler
+  labels: {app: metrics-autoscaler}
+spec:
+  # Two at once would use up the rate limits twice. There is no leader election.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: metrics-autoscaler}
+  template:
+    metadata:
+      labels: {app: metrics-autoscaler}
+    spec:
+      serviceAccountName: metrics-autoscaler
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: metrics-autoscaler
+          image: metrics-autoscaler:dev
+          args:
+            - -namespace=$(NAMESPACE)
+            - -deployment=web
+            - -prometheus-url=http://prometheus:9090
+            - -query=sum(rate(http_requests_total{app="web"}[1m]))
+            - -target-per-replica=100
+            - -min=2
+            - -max=10
+            - -dry-run # remove this once the log shows the decisions you want
+          env:
+            - name: NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+          ports:
+            - {name: http, containerPort: 8080}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}

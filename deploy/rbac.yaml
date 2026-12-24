@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: metrics-autoscaler
+---
+# This is all the autoscaler may do: read and change the replica count of one Deployment.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: metrics-autoscaler
+rules:
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [web] # the Deployment to scale
+    verbs: [get, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: metrics-autoscaler
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: metrics-autoscaler
+subjects:
+  - kind: ServiceAccount
+    name: metrics-autoscaler
